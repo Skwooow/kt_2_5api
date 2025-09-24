@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>WebStorage с таблицей</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background-color: #f4f4f4;
+    }
+    .delete-span {
+      cursor: pointer;
+      color: red;
+      font-weight: bold;
+    }
+    form {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background-color: #f9f9f9;
+    }
+    button {
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Управление данными через WebStorage</h1>
+  <form onsubmit="return false;">
+    <label>
+      <input type="radio" name="storage" value="local" checked onchange="getStorage()"> localStorage
+    </label>
+    <label>
+      <input type="radio" name="storage" value="session" onchange="getStorage()"> sessionStorage
+    </label>
+  </form>
+
+  <form id="addForm">
+    <input type="text" id="keyInput" placeholder="Ключ" required />
+    <input type="text" id="valueInput" placeholder="Значение" required />
+    <button type="submit" onclick="saveItem()">Добавить</button>
+    <button type="button" onclick="clearStorage()">Очистить хранилище</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Ключ</th>
+        <th>Значение</th>
+        <th>Удалить</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+    </tbody>
+  </table>
+
+  <script>
+    let currentStorage = null;
+
+    function updateTable() {
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      const keys = Object.keys(currentStorage);
+      const emptyHeader = "Нет данных";
+
+      if (keys.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 3;
+        td.textContent = emptyHeader;
+        td.style.textAlign = "center";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        keys.forEach(key => {
+          const tr = document.createElement("tr");
+
+          const tdKey = document.createElement("td");
+          tdKey.textContent = key;
+
+          const tdValue = document.createElement("td");
+          tdValue.textContent = currentStorage.getItem(key);
+
+          const tdDelete = document.createElement("td");
+          const span = document.createElement("span");
+          span.textContent = "X";
+          span.className = "delete-span";
+          span.onclick = () => deleteItem(key);
+          tdDelete.appendChild(span);
+
+          tr.appendChild(tdKey);
+          tr.appendChild(tdValue);
+          tr.appendChild(tdDelete);
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function getStorage() {
+      const storageType = document.querySelector('input[name="storage"]:checked').value;
+      currentStorage = storageType === "local" ? localStorage : sessionStorage;
+      updateTable();
+    }
+
+    function saveItem() {
+      const key = document.getElementById("keyInput").value.trim();
+      const value = document.getElementById("valueInput").value.trim();
+
+      if (!key || !value) return alert("Ключ и значение не могут быть пустыми!");
+      currentStorage.setItem(key, value);
+      document.getElementById("keyInput").value = "";
+      document.getElementById("valueInput").value = "";
+
+      updateTable();
+    }
+
+    function deleteItem(key) {
+      if (confirm(`Удалить запись с ключом "${key}"?`)) {
+        currentStorage.removeItem(key);
+        updateTable();
+      }
+    }
+
+    function clearStorage() {
+      const confirmed = confirm("Вы уверены, что хотите полностью очистить локальное хранилище?");
+      if (confirmed) {
+        currentStorage.clear();
+        updateTable();
+      }
+    }
+
+    window.onload = function () {
+      getStorage();
+    };
+  </script>
+</body>
+</html>
